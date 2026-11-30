@@ -23,8 +23,8 @@
             "assets": [
               "src/assets",
               {
-                "glob": "**/*",
-                "input": "src/app/public",
+                "glob": "db.json",
+                "input": ".",
                 "output": "/"
               }
             ],

@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { HousingLocation } from './housinglocation';
+import { Observable, map } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -7,32 +9,18 @@ import { HousingLocation } from './housinglocation';
 export class HousingService {
   private readonly url = '/db.json';
 
-  async getAllHousingLocations(): Promise<HousingLocation[]> {
-    const response = await fetch(this.url);
-    if (!response.ok) {
-      throw new Error(
-        `Failed to load housing locations: ${response.status} ${response.statusText}`,
-      );
-    }
+  constructor(private http: HttpClient) {}
 
-    const data: unknown = await response.json();
-    if (
-      typeof data !== 'object' ||
-      data === null ||
-      !('locations' in data) ||
-      !Array.isArray(data.locations)
-    ) {
-      throw new Error('Invalid housing locations response');
-    }
-
-    return data.locations as HousingLocation[];
+  getAllHousingLocations(): Observable<HousingLocation[]> {
+    return this.http
+      .get<{ locations: HousingLocation[] }>(this.url)
+      .pipe(map((data) => data.locations));
   }
 
-  async getHousingLocationById(
-    id: number,
-  ): Promise<HousingLocation | undefined> {
-    const locations = await this.getAllHousingLocations();
-    return locations.find((location) => location.id === id);
+  getHousingLocationById(id: number): Observable<HousingLocation | undefined> {
+    return this.getAllHousingLocations().pipe(
+      map((locations) => locations.find((location) => location.id === id)),
+    );
   }
 
   submitApplication(firstName: string, lastName: string, email: string) {

@@ -1,4 +1,4 @@
-export const SKELETON_MINIMUM_DURATION_MS = 5000;
+export const SKELETON_MINIMUM_DURATION_MS = 500;
 
 export function waitForMinimumSkeletonDuration(): Promise<void> {
   return new Promise((resolve) =>

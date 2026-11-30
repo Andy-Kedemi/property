@@ -1,10 +1,17 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  PLATFORM_ID,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { HousingLocationComponent } from '../housing-location/housing-location.component';
 import { HousingLocation } from '../housinglocation';
 import { HousingService } from '../housing.service';
 import { waitForMinimumSkeletonDuration } from '../skeleton-loading';
 import { ToastService } from '../toast.service';
+import { firstValueFrom } from 'rxjs';
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -48,6 +55,8 @@ import { ToastService } from '../toast.service';
 })
 export class HomeComponent {
   private readonly housingService = inject(HousingService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   readonly skeletonCardSlots = Array.from({ length: 8 });
   housingLocationList: HousingLocation[] = [];
   filteredLocationList: HousingLocation[] = [];
@@ -56,13 +65,15 @@ export class HomeComponent {
   loadError: string | null = null;
 
   constructor() {
-    void this.loadHousingLocations();
+    if (isPlatformBrowser(this.platformId)) {
+      void this.loadHousingLocations();
+    }
   }
 
   private async loadHousingLocations(): Promise<void> {
     const minimumDuration = waitForMinimumSkeletonDuration();
     const [locationsResult] = await Promise.allSettled([
-      this.housingService.getAllHousingLocations(),
+      firstValueFrom(this.housingService.getAllHousingLocations()),
       minimumDuration,
     ]);
 
@@ -70,11 +81,16 @@ export class HomeComponent {
       this.housingLocationList = locationsResult.value;
       this.filterLocations(this.filterText);
     } else {
-      this.loadError = 'Failed to load housing locations. Please try again later.';
-      console.error('Failed to load housing locations', locationsResult.reason);
+      this.loadError =
+        'Failed to load housing locations. Please try again later.';
+      console.error(
+        'Failed to load housing locations',
+        locationsResult.reason,
+      );
     }
 
     this.isLoading = false;
+    this.changeDetector.detectChanges();
   }
 
   filterLocations(text: string): void {
@@ -93,4 +109,3 @@ export class HomeComponent {
     );
   }
 }
-
